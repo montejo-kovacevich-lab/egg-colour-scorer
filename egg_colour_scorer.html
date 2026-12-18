@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Egg colour scorer</title>
+<style>
+:root{--bg:#16181c;--panel:#20232a;--line:#30343c;--txt:#e8e8ea;--mute:#8c9099;--acc:#6b9cff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+/* reference row */
+#refs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.cat{border:2px solid var(--line);border-radius:8px;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0;transition:transform .08s}
+.cat:hover{border-color:#555}
+.cat.flash{transform:scale(1.04);border-color:#fff}
+.cat.cur{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+.cat .hd{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.4)}
+.key{margin-left:auto;font:700 20px ui-monospace,Menlo,monospace;background:#000;padding:2px 10px;border-radius:6px;color:#fff;line-height:1.1}
+.cnt{color:var(--mute);font-size:12px;font-weight:400}
+.ex{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;height:64px}
+.ex img,.ex .empty{width:100%;height:64px;object-fit:cover;border-radius:4px;background:#111}
+.ex .empty{border:1px dashed #3a3e46;display:flex;align-items:center;justify-content:center;color:#555;font-size:10px;text-align:center}
+.ex img{cursor:zoom-in}
+/* main */
+#main{display:grid;grid-template-columns:1fr 300px;min-height:0}
+#stage{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0d0e10}
+#big{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-drag:none}
+#stage.zoom #big{transform:scale(2.6)}
+#badge{position:absolute;top:10px;left:10px;padding:6px 12px;border-radius:6px;font-weight:700;font-size:18px;background:rgba(0,0,0,.6);display:flex;gap:8px;align-items:center}
+#who{position:absolute;top:10px;right:10px;padding:6px 12px;border-radius:6px;font-size:16px;background:rgba(0,0,0,.6);cursor:pointer;display:flex;gap:8px;align-items:center}
+#who:hover{background:rgba(40,40,40,.85)}
+#who.missing{background:#b3261e}
+#fname{position:absolute;bottom:10px;left:10px;font:600 16px ui-monospace,Menlo,monospace;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:6px}
+#notebox{position:absolute;bottom:10px;right:10px;max-width:50%;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:6px;color:#ffd479}
+#side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#side h3{margin:10px 10px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#tube{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 10px}
+#tube div{position:relative;cursor:pointer}
+#tube img{width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:4px;border:3px solid #333;display:block}
+#tube .me img{outline:2px solid #fff;outline-offset:1px}
+#tube span{position:absolute;left:3px;top:2px;font:600 11px ui-monospace,monospace;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px}
+#help{padding:6px 10px;font-size:12.5px;color:#c6c8cd;overflow:auto}
+#help kbd{font:600 11.5px ui-monospace,Menlo,monospace;background:#000;border:1px solid #444;border-radius:4px;padding:0 5px;color:#eee}
+#help td{padding:2px 4px;vertical-align:top}
+/* bottom bar */
+#bar{display:flex;gap:10px;align-items:center;padding:7px 10px;background:var(--panel);border-top:1px solid var(--line)}
+#prog{flex:1;height:8px;background:#000;border-radius:4px;overflow:hidden}
+#progfill{height:100%;background:var(--acc);width:0}
+button,input,select{font:inherit;color:var(--txt);background:#2c3038;border:1px solid #444;border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button:hover{background:#363b45}
+label{display:flex;gap:5px;align-items:center;white-space:nowrap;color:var(--mute)}
+/* review overlay */
+#review{position:fixed;inset:0;background:#0e0f11;display:none;flex-direction:column;z-index:5}
+#review.on{display:flex}
+#rvhead{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+#rvbody{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:14px;align-items:start}
+.rvcol{border:2px solid var(--line);border-radius:10px;min-height:calc(100vh - 110px);padding:0 8px 8px;transition:border-color .1s,background .1s}
+.rvcol.over{border-color:#fff;border-style:dashed}
+.rvcol h4{margin:0 -8px 8px;display:flex;gap:8px;align-items:center;position:sticky;top:-14px;padding:10px;border-radius:8px 8px 0 0;font-size:15px;z-index:1}
+.rvcol h4 .cnt{margin-left:auto;font-weight:400;color:#ccc}
+.rvcol .g{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.rvcol img{width:100%;aspect-ratio:1.2;object-fit:cover;border-radius:4px;cursor:grab}
+.rvcol img:hover{outline:2px solid #fff}
+.rvcol img.dragging{opacity:.3}
+.rvhint{background:#2c3a55;color:#dfe8ff;padding:5px 12px;border-radius:6px}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);padding:14px 26px;border-radius:10px;font-size:22px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#lens{display:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20}
+#modal.on{display:flex}
+#modal .box{background:var(--panel);border:1px solid #444;border-radius:12px;padding:20px 24px;width:520px}
+#modal h2{margin:0 0 12px;font-size:20px}
+#mKnown{display:flex;flex-wrap:wrap;gap:8px}
+#mKnown button{font-size:15px;padding:8px 14px}
+#mKnown small{color:var(--mute);font-weight:400;margin-left:4px}
+button.big{font-size:16px;padding:8px 16px;background:var(--acc);border-color:var(--acc);color:#fff}
+button.choice{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:12px 14px;margin:8px 0;font-size:15px}
+button.choice span{color:#b8bcc4;font-size:13px}
+button.choice:hover{border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="refs"></div>
+  <div id="main">
+    <div id="stage">
+      <img id="big" alt="">
+      <div id="badge"></div>
+      <div id="who" title="Change scorer (S)">Scorer: <b id="whoName">—</b> <span class="key" style="font-size:12px;padding:1px 6px">S</span></div>
+      <div id="fname"></div>
+      <div id="notebox"></div>
+    </div>
+    <div id="side">
+      <h3>Same tube</h3>
+      <div id="tube"></div>
+      <h3>Keys</h3>
+      <div id="help"><table>
+        <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>assign colour &amp; go to next</td></tr>
+        <tr><td><kbd>→</kbd> <kbd>←</kbd></td><td>next / previous photo</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>jump to next unscored</td></tr>
+        <tr><td><kbd>Z</kbd> / hold mouse</td><td>zoom (follows cursor)</td></tr>
+        <tr><td><kbd>Backspace</kbd></td><td>clear score of this photo</td></tr>
+        <tr><td><kbd>N</kbd></td><td>add / edit a note</td></tr>
+        <tr><td><kbd>S</kbd></td><td>change scorer (top right)</td></tr>
+        <tr><td><kbd>R</kbd></td><td>review all scored eggs side by side by colour</td></tr>
+        <tr><td><kbd>E</kbd></td><td>export CSV</td></tr>
+      </table>
+      <p style="color:var(--mute)">The 4 examples above each colour are picked automatically: the eggs scored so far whose measured colour is most typical of that category.</p>
+      <p style="color:var(--mute)">New scorers choose to <b>continue</b> the shared set or score everything <b>independently</b> from photo 1 (others' scores hidden).</p>
+      <p style="color:var(--mute)">Scores autosave in this browser. Export a CSV to keep them or share them; <b>Import</b> merges a CSV back in (e.g. to resume on another computer).</p>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <label><input type="checkbox" id="skipScored"> auto-skip scored</label>
+    <span id="pos" style="font-variant-numeric:tabular-nums"></span>
+    <div id="prog"><div id="progfill"></div></div>
+    <span id="done" style="font-variant-numeric:tabular-nums"></span>
+    <button id="btnReview">Review (R)</button>
+    <button id="btnExport">Export CSV (E)</button>
+    <button id="btnImport">Import CSV</button>
+    <input type="file" id="fileIn" accept=".csv" style="display:none">
+  </div>
+</div>
+<div id="review"><div id="rvhead"><b>Review by colour</b> <span id="rvSet" style="color:var(--mute)"></span><span class="rvhint">↔ <b>Drag an egg into another column</b> to change its colour · click an egg to open it full size · Esc to close</span><span style="flex:1"></span><button id="rvClose">Close (Esc)</button></div><div id="rvbody"></div></div>
+<div id="toast"></div>
+<div id="modal"><div class="box">
+  <div id="m1">
+    <h2>Who is scoring?</h2>
+    <div id="mKnown"></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><input id="mName" placeholder="new name or initials" style="flex:1;font-size:16px;padding:8px"><button id="mOk" class="big">OK</button></div>
+    <div style="margin-top:12px;text-align:right"><button id="mCancel">Cancel</button></div>
+  </div>
+  <div id="m2" style="display:none">
+    <h2>New scorer: <span id="mNew"></span></h2>
+    <p style="color:#c6c8cd;margin-top:0"><b id="mDone"></b> of <span id="mTot"></span> eggs have already been scored by <span id="mBy"></span>.</p>
+    <button class="choice" id="mCont"><b>Continue where others left off</b><span>Score only the eggs nobody has scored yet. Your scores join the shared set.</span></button>
+    <button class="choice" id="mIndep"><b>Start from the beginning</b><span>Score all eggs yourself, from photo 1, kept as a separate independent set. Other people's scores are hidden so they don't influence you (useful for checking agreement between scorers).</span></button>
+    <div style="margin-top:12px;text-align:right"><button id="mBack">Back</button></div>
+  </div>
+</div></div>
+
+<script src="manifest.js"></script>
+<script>
+const CATS = [
+  {id:"green",  label:"Green",             col:"#a8c25a"},
+  {id:"yellow", label:"Yellow",            col:"#ead653"},
+  {id:"orange", label:"Orange",            col:"#e0953a"},
+  {id:"brown",  label:"Brown",             col:"#8a4b2c"},
+  {id:"black",  label:"Black / partially emerged", col:"#2a2422"},
+  {id:"unclear",label:"Unclear / empty",   col:"#777"},
+];
+const PREV = "previews/";
+const STORE = "eggScorer.v1";
+const files = (window.EGG_MANIFEST||[]).map(x=>x.f);
+const LAB = {}; (window.EGG_MANIFEST||[]).forEach(x=>{ if(x.lab) LAB[x.f]=x.lab; });
+const med = v => { const a=[...v].sort((x,y)=>x-y), m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
+// up to 4 reference eggs per colour: the scored eggs whose measured egg colour is closest to that colour's median
+function examples(cat){
+  const fs = files.filter(f=>A().scores[f]===cat);
+  if(fs.length<=4) return fs;
+  const withLab = fs.filter(f=>LAB[f]); if(withLab.length<4) return fs.slice(-4);
+  const m=[0,1,2].map(k=>med(withLab.map(f=>LAB[f][k])));
+  const d=f=>Math.hypot(...[0,1,2].map(k=>LAB[f][k]-m[k]));
+  return withLab.sort((x,y)=>d(x)-d(y)).slice(0,4);
+}
+if(!files.length){document.body.innerHTML='<p style="padding:30px">manifest.js not found – put this folder inside your photo folder and run make_previews.py and egg_colour_features.py first (see README).</p>';}
+const tubeOf = f => f.replace(/[a-z]\.tif$/i,"");
+const letterOf = f => (f.match(/([a-z])\.tif$/i)||[,"?"])[1];
+const jpg = f => PREV + f.replace(/\.tif$/i,".jpg");
+const tubes = {}; files.forEach((f,i)=>{(tubes[tubeOf(f)] ||= []).push(i)});
+
+let S = {scores:{}, notes:{}, ex:{}, when:{}, who:{}, idx:0, scorer:""};
+try{ Object.assign(S, JSON.parse(localStorage.getItem(STORE)||"{}")); }catch(e){}
+S.scores ||= {}; S.who ||= {}; S.when ||= {}; S.notes ||= {};
+for(const f in S.scores) if(S.scores[f]==="emerged") S.scores[f]="black";
+S.indep ||= {}; S.mode ||= {}; S.pos ||= {};
+for(const n of Object.values(S.who||{})) if(n && !S.mode[n]) S.mode[n]="shared";
+// shared set = everyone who chose "continue"; independent sets = one per scorer who chose "start from the beginning"
+function A(){
+  if(S.scorer && S.mode[S.scorer]==="indep"){ return S.indep[S.scorer] ||= {scores:{},who:{},when:{}}; }
+  return {scores:S.scores ||= {}, who:S.who ||= {}, when:S.when ||= {}};
+}
+const knownScorers = () => [...new Set([...Object.values(S.who||{}), ...Object.keys(S.indep), ...Object.keys(S.mode)].filter(Boolean))];
+const save = () => { try{localStorage.setItem(STORE, JSON.stringify(S));}catch(e){} };
+
+const $ = id => document.getElementById(id);
+const catById = id => CATS.find(c=>c.id===id);
+
+// ---------- reference row ----------
+function buildRefs(){
+  const r=$("refs"); r.innerHTML="";
+  CATS.forEach((c,k)=>{
+    const d=document.createElement("div"); d.className="cat"; d.id="cat_"+c.id;
+    d.style.background = `linear-gradient(${c.col}22, transparent)`;
+    let ex = "";
+    const exs = examples(c.id);
+    for(let j=0;j<4;j++){
+      const f=exs[j];
+      ex += f ? `<img src="${jpg(f)}" title="${f} — click to open" data-f="${f}">`
+              : `<div class="empty">${j===0?"examples appear<br>as you score":""}</div>`;
+    }
+    d.innerHTML=`<div class="hd"><span class="dot" style="background:${c.col}"></span>${c.label}<span class="key">${k+1}</span></div><div class="ex">${ex}</div>`;
+    d.addEventListener("click",e=>{
+      if(e.target.tagName==="IMG"){ go(files.indexOf(e.target.dataset.f)); return; }
+      assign(c.id);
+    });
+    r.appendChild(d);
+  });
+}
+
+// ---------- display ----------
+function show(){
+  const i=S.idx, f=files[i]; if(!f) return;
+  $("big").src=jpg(f);
+  $("fname").textContent=f;
+  const sc=A().scores[f], c=sc&&catById(sc);
+  $("badge").innerHTML = c ? `<span class="dot" style="background:${c.col}"></span>${c.label}${A().who[f]?` <span style="font-weight:400;color:#bbb;font-size:14px">by ${A().who[f]}</span>`:""}` : `<span style="color:#aaa">not scored</span>`;
+  $("notebox").textContent = S.notes[f] ? "✎ "+S.notes[f] : "";
+  $("notebox").style.display = S.notes[f] ? "" : "none";
+  document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("cur", !!(c && el.id==="cat_"+c.id)));
+  // tube strip
+  const t=$("tube"); t.innerHTML="";
+  (tubes[tubeOf(f)]||[]).forEach(j=>{
+    const g=files[j], cc=A().scores[g]&&catById(A().scores[g]);
+    const d=document.createElement("div"); if(j===i) d.className="me";
+    d.innerHTML=`<img src="${jpg(g)}" style="border-color:${cc?cc.col:'#333'}"><span>${letterOf(g)}</span>`;
+    d.onclick=()=>go(j); t.appendChild(d);
+  });
+  const done=Object.keys(A().scores).filter(k=>files.includes(k)).length;
+  $("pos").textContent=`${i+1} / ${files.length}`;
+  $("done").textContent=`${done} scored · ${files.length-done} left`;
+  $("progfill").style.width=(100*done/files.length)+"%";
+  // preload
+  for(let k=1;k<=4;k++){ const n=files[i+k]; if(n){ const im=new Image(); im.src=jpg(n);} }
+  save();
+}
+function go(i){ if(i<0||i>=files.length) return; S.idx=i; show(); }
+function nextIdx(from, unscoredOnly){
+  for(let k=from+1;k<files.length;k++) if(!unscoredOnly || !A().scores[files[k]]) return k;
+  if(unscoredOnly) for(let k=0;k<from;k++) if(!A().scores[files[k]]) return k;
+  return -1;
+}
+function advance(){
+  const n = nextIdx(S.idx, $("skipScored").checked);
+  if(n<0){ toast(Object.keys(A().scores).length>=files.length ? "All eggs scored 🎉" : "End of list"); show(); }
+  else go(n);
+}
+function assign(id){
+  if(!S.scorer){ askScorer(); return; }
+  const f=files[S.idx];
+  A().scores[f]=id; A().when[f]=new Date().toISOString(); A().who[f]=S.scorer||"";
+  buildRefs(); $("cat_"+id).classList.add("flash"); setTimeout(()=>$("cat_"+id)&&$("cat_"+id).classList.remove("flash"),150); advance();
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,900); }
+
+// ---------- zoom ----------
+const stage=$("stage"), big=$("big");
+function setOrigin(e){ const r=big.getBoundingClientRect(); big.style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`; }
+stage.addEventListener("mousemove",setOrigin);
+stage.addEventListener("mousedown",e=>{setOrigin(e);stage.classList.add("zoom")});
+window.addEventListener("mouseup",()=>{ if(!stage._z) stage.classList.remove("zoom")});
+
+// ---------- review ----------
+function openReview(){
+  const b=$("rvbody"); b.innerHTML="";
+  CATS.forEach(c=>{
+    const fs=files.filter(f=>A().scores[f]===c.id);
+    const col=document.createElement("div"); col.className="rvcol"; col.dataset.cat=c.id;
+    col.style.background=`linear-gradient(${c.col}30, ${c.col}10)`;
+    col.style.borderColor=(c.id==="black")?"#777":c.col+"aa";
+    const txt = (c.id==="yellow")?"#222":"#fff";
+    col.innerHTML=`<h4 style="background:${c.col};color:${txt};${c.id==="black"?"border-bottom:1px solid #777":""}">${c.label}<span class="cnt" style="color:${txt}">${fs.length}</span></h4><div class="g">${fs.map(f=>`<img loading="lazy" draggable="true" src="${jpg(f)}" title="${f}" data-f="${f}">`).join("")}</div>`;
+    col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("over");});
+    col.addEventListener("dragleave",e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove("over");});
+    col.addEventListener("drop",e=>{
+      e.preventDefault(); col.classList.remove("over");
+      const f=e.dataTransfer.getData("text/plain"); if(!f||A().scores[f]===c.id) return; if(!S.scorer){ askScorer(); return; }
+      A().scores[f]=c.id; A().when[f]=new Date().toISOString(); A().who[f]=S.scorer||"";
+      save(); const y=b.scrollTop; openReview(); b.scrollTop=y; toast(f.replace(/\.tif$/,"")+" → "+c.label);
+    });
+    b.appendChild(col);
+  });
+  $("rvSet").textContent = S.mode[S.scorer]==="indep" ? `(${S.scorer}'s independent set)` : "(shared set)";
+  $("review").classList.add("on");
+}
+$("rvbody").addEventListener("dragstart",e=>{ if(e.target.dataset.f){ e.dataTransfer.setData("text/plain",e.target.dataset.f); e.target.classList.add("dragging"); }});
+$("rvbody").addEventListener("dragend",e=>e.target.classList&&e.target.classList.remove("dragging"));
+$("rvbody").addEventListener("click",e=>{ if(e.target.dataset.f){ $("review").classList.remove("on"); buildRefs(); go(files.indexOf(e.target.dataset.f)); }});
+const closeReview=()=>{$("review").classList.remove("on"); buildRefs(); show();};
+$("rvClose").onclick=closeReview;
+$("btnReview").onclick=openReview;
+
+// ---------- CSV ----------
+function exportCSV(){
+  const q=x=>`"${String(x??"").replace(/"/g,'""')}"`;
+  const rows=[["file","egg_id","tube","egg","colour","scorer","scoring_set","note","scored_at"].join(",")];
+  const add=(set,label)=>files.forEach(f=>{ if(set.scores[f]) rows.push([f,f.replace(/\.tif$/i,""),tubeOf(f),letterOf(f),set.scores[f],set.who[f]||"",label,S.notes[f]||"",set.when[f]||""].map(q).join(",")); });
+  add({scores:S.scores||{},who:S.who||{},when:S.when||{}},"shared");
+  for(const n in S.indep) add(S.indep[n],"independent");
+  const blob=new Blob([rows.join("\n")+"\n"],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`egg_colour_scores_${new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")}.csv`;
+  a.click(); toast(`CSV exported (${rows.length-1} scores)`);
+}
+function parseCSV(txt){
+  const out=[]; let row=[],cur="",inq=false;
+  for(let i=0;i<txt.length;i++){ const ch=txt[i];
+    if(inq){ if(ch=='"'){ if(txt[i+1]=='"'){cur+='"';i++;} else inq=false; } else cur+=ch; }
+    else if(ch=='"') inq=true; else if(ch==','){row.push(cur);cur="";}
+    else if(ch=='\n'||ch=='\r'){ if(ch=='\r'&&txt[i+1]=='\n')i++; row.push(cur);cur=""; if(row.length>1||row[0]) out.push(row); row=[]; }
+    else cur+=ch; }
+  if(cur||row.length){row.push(cur);out.push(row);} return out;
+}
+$("fileIn").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const rows=parseCSV(await f.text()), h=rows.shift(), ix=k=>h.indexOf(k);
+  let n=0, conflicts=0;
+  rows.forEach(r=>{
+    const file=r[ix("file")]; if(!file) return;
+    const col=(r[ix("colour")]==="emerged")?"black":r[ix("colour")], who=r[ix("scorer")]||"", indep=r[ix("scoring_set")]==="independent";
+    let set;
+    if(indep && who){ S.mode[who]="indep"; set=S.indep[who] ||= {scores:{},who:{},when:{}}; }
+    else { set={scores:S.scores ||= {},who:S.who ||= {},when:S.when ||= {}}; if(who && !S.mode[who]) S.mode[who]="shared"; }
+    if(col && catById(col)){
+      if(set.scores[file] && set.scores[file]!==col) conflicts++;
+      else { set.scores[file]=col; set.who[file]=who; set.when[file]=r[ix("scored_at")]||""; n++; }
+    }
+    if(r[ix("note")] && !S.notes[file]) S.notes[file]=r[ix("note")];
+  });
+  save(); showWho();
+  e.target.value=""; buildRefs(); show();
+  alert(`Imported ${n} scores.` + (conflicts?`\n${conflicts} eggs already had a different score here and were kept as they were.`:""));
+};
+$("btnImport").onclick=()=>$("fileIn").click();
+$("btnExport").onclick=exportCSV;
+
+// ---------- keys ----------
+function showWho(){
+  $("whoName").textContent = S.scorer ? S.scorer + (S.mode[S.scorer]==="indep" ? " (independent)" : "") : "not set";
+  $("who").classList.toggle("missing",!S.scorer);
+}
+function setScorer(name, mode){
+  if(S.scorer) S.pos[S.scorer]=S.idx;
+  S.scorer=name; if(mode) S.mode[name]=mode;
+  if(S.mode[name]==="indep" && S.pos[name]==null) S.idx=0;
+  else if(S.pos[name]!=null) S.idx=S.pos[name];
+  else { const n=nextIdx(-1,true); S.idx = n<0?0:n; }
+  $("modal").classList.remove("on"); save(); showWho(); buildRefs(); show();
+  toast(S.mode[name]==="indep" ? `${name}: independent set` : `${name}: shared set`);
+}
+function askScorer(){
+  $("m1").style.display=""; $("m2").style.display="none";
+  const k=$("mKnown"); k.innerHTML="";
+  knownScorers().forEach(n=>{
+    const b=document.createElement("button");
+    b.innerHTML=`${n}<small>${S.mode[n]==="indep"?"independent":"shared"}</small>`;
+    if(n===S.scorer) b.style.borderColor="#fff";
+    b.onclick=()=>setScorer(n); k.appendChild(b);
+  });
+  $("mName").value=""; $("modal").classList.add("on"); setTimeout(()=>$("mName").focus(),50);
+}
+function submitName(){
+  const n=$("mName").value.trim(); if(!n) return;
+  const match=knownScorers().find(x=>x.toLowerCase()===n.toLowerCase());
+  if(match) return setScorer(match);
+  const shared=Object.keys(S.scores||{}).filter(f=>files.includes(f));
+  if(!shared.length) return setScorer(n,"shared");          // nobody has scored yet: nothing to ask
+  $("mNew").textContent=n; $("mDone").textContent=shared.length; $("mTot").textContent=files.length;
+  $("mBy").textContent=[...new Set(shared.map(f=>S.who[f]).filter(Boolean))].join(", ")||"others";
+  $("m1").style.display="none"; $("m2").style.display="";
+}
+$("mOk").onclick=submitName;
+$("mName").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.stopPropagation(); submitName(); } });
+$("mCont").onclick=()=>setScorer($("mNew").textContent,"shared");
+$("mIndep").onclick=()=>setScorer($("mNew").textContent,"indep");
+$("mBack").onclick=()=>{ $("m1").style.display=""; $("m2").style.display="none"; };
+$("mCancel").onclick=()=>$("modal").classList.remove("on");
+$("who").onclick=askScorer; showWho();
+$("skipScored").checked=!!S.skip; $("skipScored").onchange=e=>{S.skip=e.target.checked;save();};
+window.addEventListener("keydown",e=>{
+  if($("modal").classList.contains("on")){ if(e.key==="Escape") $("modal").classList.remove("on"); return; }
+  if(e.target.tagName==="INPUT") { if(e.key==="Enter"||e.key==="Escape") e.target.blur(); return; }
+  if($("review").classList.contains("on")){ if(e.key==="Escape"||e.key.toLowerCase()==="r") closeReview(); return; }
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const d = e.code && e.code.startsWith("Digit") ? +e.code.slice(5) : (e.code&&e.code.startsWith("Numpad")?+e.code.slice(6):NaN);
+  if(d>=1 && d<=CATS.length){ e.preventDefault(); assign(CATS[d-1].id); return; }
+  switch(e.key){
+    case "ArrowRight": case "ArrowDown": e.preventDefault(); go(S.idx+1); break;
+    case "ArrowLeft":  case "ArrowUp":   e.preventDefault(); go(S.idx-1); break;
+    case " ": e.preventDefault(); { const n=nextIdx(S.idx,true); n<0?toast("All eggs scored 🎉"):go(n);} break;
+    case "Backspace": case "Delete": e.preventDefault(); { const f=files[S.idx]; delete A().scores[f]; delete A().when[f]; delete A().who[f]; buildRefs(); show(); } break;
+    case "z": case "Z": stage._z=!stage._z; stage.classList.toggle("zoom",stage._z); break;
+    case "n": case "N": e.preventDefault(); { const f=files[S.idx]; const v=prompt("Note for "+f, S.notes[f]||""); if(v!==null){ v.trim()?S.notes[f]=v.trim():delete S.notes[f]; show(); } } break;
+    case "r": case "R": openReview(); break;
+    case "s": case "S": askScorer(); break;
+    case "e": case "E": exportCSV(); break;
+  }
+});
+window.addEventListener("beforeunload",save);
+if(files.length){ buildRefs(); if(!S.scorer) setTimeout(askScorer,300); if(S.idx>=files.length) S.idx=0; show(); }
+</script>
+</body>
+</html>

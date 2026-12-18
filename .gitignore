@@ -1,0 +1,7 @@
+# image data and scores stay out of the repo
+previews/
+manifest.js
+*.csv
+*.tif
+*.tiff
+.DS_Store
