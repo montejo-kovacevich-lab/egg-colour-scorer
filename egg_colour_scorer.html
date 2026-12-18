@@ -91,7 +91,7 @@ button.choice:hover{border-color:var(--acc)}
       <div id="notebox"></div>
     </div>
     <div id="side">
-      <h3>Same tube</h3>
+      <h3 id="tubeHead">Same tube</h3>
       <div id="tube"></div>
       <h3>Keys</h3>
       <div id="help"><table>
@@ -165,9 +165,13 @@ function examples(cat){
   return withLab.sort((x,y)=>d(x)-d(y)).slice(0,4);
 }
 if(!files.length){document.body.innerHTML='<p style="padding:30px">manifest.js not found – put this folder inside your photo folder and run make_previews.py and egg_colour_features.py first (see README).</p>';}
-const tubeOf = f => f.replace(/[a-z]\.tif$/i,"");
-const letterOf = f => (f.match(/([a-z])\.tif$/i)||[,"?"])[1];
-const jpg = f => PREV + f.replace(/\.tif$/i,".jpg");
+// any image name works. Optional grouping: a name ending in a number + one letter
+// (e.g. 101-1-2a, tube7_b) groups eggs from the same tube; other names stand alone.
+const stemOf = f => f.replace(/\.[^.]+$/,"");
+const grp = f => stemOf(f).match(/^(.*\d)[-_ ]?([a-z])$/i);
+const tubeOf = f => { const m=grp(f); return m ? m[1] : stemOf(f); };
+const letterOf = f => { const m=grp(f); return m ? m[2] : ""; };
+const jpg = f => PREV + stemOf(f) + ".jpg";
 const tubes = {}; files.forEach((f,i)=>{(tubes[tubeOf(f)] ||= []).push(i)});
 
 let S = {scores:{}, notes:{}, ex:{}, when:{}, who:{}, idx:0, scorer:""};
@@ -221,7 +225,9 @@ function show(){
   document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("cur", !!(c && el.id==="cat_"+c.id)));
   // tube strip
   const t=$("tube"); t.innerHTML="";
-  (tubes[tubeOf(f)]||[]).forEach(j=>{
+  const same=tubes[tubeOf(f)]||[];
+  t.style.display=$("tubeHead").style.display = same.length>1 ? "" : "none";
+  same.forEach(j=>{
     const g=files[j], cc=A().scores[g]&&catById(A().scores[g]);
     const d=document.createElement("div"); if(j===i) d.className="me";
     d.innerHTML=`<img src="${jpg(g)}" style="border-color:${cc?cc.col:'#333'}"><span>${letterOf(g)}</span>`;
@@ -277,7 +283,7 @@ function openReview(){
       e.preventDefault(); col.classList.remove("over");
       const f=e.dataTransfer.getData("text/plain"); if(!f||A().scores[f]===c.id) return; if(!S.scorer){ askScorer(); return; }
       A().scores[f]=c.id; A().when[f]=new Date().toISOString(); A().who[f]=S.scorer||"";
-      save(); const y=b.scrollTop; openReview(); b.scrollTop=y; toast(f.replace(/\.tif$/,"")+" → "+c.label);
+      save(); const y=b.scrollTop; openReview(); b.scrollTop=y; toast(stemOf(f)+" → "+c.label);
     });
     b.appendChild(col);
   });
@@ -295,7 +301,7 @@ $("btnReview").onclick=openReview;
 function exportCSV(){
   const q=x=>`"${String(x??"").replace(/"/g,'""')}"`;
   const rows=[["file","egg_id","tube","egg","colour","scorer","scoring_set","note","scored_at"].join(",")];
-  const add=(set,label)=>files.forEach(f=>{ if(set.scores[f]) rows.push([f,f.replace(/\.tif$/i,""),tubeOf(f),letterOf(f),set.scores[f],set.who[f]||"",label,S.notes[f]||"",set.when[f]||""].map(q).join(",")); });
+  const add=(set,label)=>files.forEach(f=>{ if(set.scores[f]) rows.push([f,stemOf(f),tubeOf(f),letterOf(f),set.scores[f],set.who[f]||"",label,S.notes[f]||"",set.when[f]||""].map(q).join(",")); });
   add({scores:S.scores||{},who:S.who||{},when:S.when||{}},"shared");
   for(const n in S.indep) add(S.indep[n],"independent");
   const blob=new Blob([rows.join("\n")+"\n"],{type:"text/csv"});

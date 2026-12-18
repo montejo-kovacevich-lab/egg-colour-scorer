@@ -20,7 +20,7 @@ def feat(path):
 src = open(os.path.join(HERE, "manifest.js")).read()
 man = json.loads(src[src.index("["): src.rindex("]") + 1])
 for m in man:
-    p = os.path.join(HERE, "previews", m["f"][:-4] + ".jpg")
+    p = os.path.join(HERE, "previews", os.path.splitext(m["f"])[0] + ".jpg")
     if os.path.exists(p): m["lab"] = feat(p)
 open(os.path.join(HERE, "manifest.js"), "w").write("window.EGG_MANIFEST = " + json.dumps(man) + ";\n")
 print(sum("lab" in m for m in man), "eggs measured")

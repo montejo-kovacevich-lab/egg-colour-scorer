@@ -19,7 +19,7 @@ It is a single HTML file. No server, no installation and no internet connection 
 
 - **One key per egg.** Press 1–6 to score; the next photo opens automatically.
 - **Reference eggs.** Each category shows the 4 most typical eggs scored so far, so you can check consistency as you go. They are chosen automatically: the eggs whose measured colour (CIE L\*a\*b\*) is closest to the category median.
-- **Same-tube panel.** The other eggs from the same strip/tube are shown with their scores.
+- **Same-tube panel.** If photo names mark which tube each egg came from (see Setup), the other eggs from that tube are shown with their scores.
 - **Review screen (R).** All scored eggs sorted into colour columns. Drag an egg to another column to change its score.
 - **Several scorers.** Each person enters their name. A new scorer can either *continue* the shared set or score everything *independently* from photo 1 with other people's scores hidden (for checking agreement between scorers).
 - **CSV export/import (E).** One row per score: `file, egg_id, tube, egg, colour, scorer, scoring_set, note, scored_at`.
@@ -31,7 +31,8 @@ It is a single HTML file. No server, no installation and no internet connection 
 
 ## Setup
 
-1. Put your photos (`.tif`) in one folder. Name them `<tube ID><egg letter>.tif`, e.g. `101-1-2a.tif` … `101-1-2h.tif`; the letter at the end groups eggs from the same tube.
+1. Put your photos in one folder. Any file names work, and `.tif`, `.tiff`, `.jpg`, `.jpeg` and `.png` are all read.
+   *Optional:* to see eggs from the same tube side by side, end their names with a number and then one letter, e.g. `101-1-2a.tif`, `101-1-2b.tif` or `tube7_a.jpg`, `tube7_b.jpg`. Photos with other names are scored on their own.
 2. Copy this repository into that folder as a subfolder, e.g. `_scorer/`.
 3. Make the previews and colour measurements:
 
