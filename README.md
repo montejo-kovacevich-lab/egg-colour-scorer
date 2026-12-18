@@ -4,6 +4,10 @@ A fast, keyboard-driven browser tool for scoring the colour (developmental stage
 
 It is a single HTML file. No server, no installation and no internet connection are needed once the previews are made.
 
+![The scorer: reference eggs for each colour along the top, the current photo in the middle, eggs from the same tube on the right](docs/screenshot.png)
+
+*Screenshot with made-up demo eggs.*
+
 ## Colour categories
 
 | Key | Category |
@@ -24,26 +28,35 @@ It is a single HTML file. No server, no installation and no internet connection 
 - **Several scorers.** Each person enters their name. A new scorer can either *continue* the shared set or score everything *independently* from photo 1 with other people's scores hidden (for checking agreement between scorers).
 - **CSV export/import (E).** One row per score: `file, egg_id, tube, egg, colour, scorer, scoring_set, note, scored_at`.
 
-## Requirements
-
-- Python 3 with Pillow and NumPy (`pip install pillow numpy`). These are only needed to make the previews.
-- Any modern browser (Chrome, Firefox, Safari, Edge).
-
 ## Setup
 
-1. Put your photos in one folder. Any file names work, and `.tif`, `.tiff`, `.jpg`, `.jpeg` and `.png` are all read.
-   *Optional:* to see eggs from the same tube side by side, end their names with a number and then one letter, e.g. `101-1-2a.tif`, `101-1-2b.tif` or `tube7_a.jpg`, `tube7_b.jpg`. Photos with other names are scored on their own.
-2. Copy this repository into that folder as a subfolder, e.g. `_scorer/`.
-3. Make the previews and colour measurements:
+You need Python 3 (once, to prepare the photos) and any web browser.
+
+1. **Install the two Python packages** (only the first time):
 
    ```
-   cd /path/to/photo_folder
-   python3 _scorer/make_previews.py
-   python3 _scorer/egg_colour_features.py
+   pip install pillow numpy
    ```
 
-   This writes `_scorer/previews/` (one small JPEG per photo) and `_scorer/manifest.js`. The original photos are not changed. Re-run both commands whenever photos are added.
-4. Open `_scorer/egg_colour_scorer.html` in a browser.
+2. **Put this folder inside your photo folder**, e.g. `my_photos/_scorer/`.
+
+3. **Prepare the photos.** Open a terminal in the `_scorer` folder and run:
+
+   ```
+   python3 make_previews.py
+   ```
+
+4. **Double-click `egg_colour_scorer.html`** to open it in your browser and start scoring.
+
+Added more photos? Run step 3 again; photos already prepared are skipped.
+
+**Photo names.** Any names work, and `.tif`, `.tiff`, `.jpg`, `.jpeg` and `.png` are all read. *Optional:* to see eggs from the same tube side by side, end their names with a number and one letter, e.g. `101-1-2a.tif`, `101-1-2b.tif`.
+
+### Why is step 3 needed?
+
+- **Browsers can't show TIFF files** (except Safari), and full-size microscope photos are large. The script makes a small JPEG copy of each photo in `_scorer/previews/`, so photos open instantly. Your original photos are not changed.
+- **A web page opened from your computer isn't allowed to list the files in a folder.** The script writes the list of photos to `_scorer/manifest.js` for the page to read.
+- **It measures each egg's colour**, which is used to pick the reference eggs (see below).
 
 ## Keys
 
@@ -65,7 +78,7 @@ Scores autosave in the browser on the computer used for scoring, not in the fold
 
 ## How reference eggs are chosen
 
-`egg_colour_features.py` measures each egg's mean colour in CIE L\*a\*b\*. It uses pixels in the centre of the image that are saturated or dark (HSV saturation > 0.30 or value < 0.35), which separates the egg from a pale background. The scorer uses these measurements only to pick reference eggs, never to assign scores. The thresholds assume eggs photographed against a pale background; adjust them in the script for other set-ups.
+`egg_colour_features.py` (run automatically by `make_previews.py`) measures each egg's mean colour in CIE L\*a\*b\*. It uses pixels in the centre of the image that are saturated or dark (HSV saturation > 0.30 or value < 0.35), which separates the egg from a pale background. The scorer uses these measurements only to pick reference eggs, never to assign scores. The thresholds assume eggs photographed against a pale background; adjust them in the script for other set-ups.
 
 ## Citation
 

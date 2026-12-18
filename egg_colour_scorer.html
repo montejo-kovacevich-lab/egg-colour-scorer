@@ -164,7 +164,7 @@ function examples(cat){
   const d=f=>Math.hypot(...[0,1,2].map(k=>LAB[f][k]-m[k]));
   return withLab.sort((x,y)=>d(x)-d(y)).slice(0,4);
 }
-if(!files.length){document.body.innerHTML='<p style="padding:30px">manifest.js not found – put this folder inside your photo folder and run make_previews.py and egg_colour_features.py first (see README).</p>';}
+if(!files.length){document.body.innerHTML='<p style="padding:30px">manifest.js not found – put this folder inside your photo folder and run make_previews.py first (see README).</p>';}
 // any image name works. Optional grouping: a name ending in a number + one letter
 // (e.g. 101-1-2a, tube7_b) groups eggs from the same tube; other names stand alone.
 const stemOf = f => f.replace(/\.[^.]+$/,"");

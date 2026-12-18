@@ -1,7 +1,7 @@
 # Makes JPEG previews of every photo (.tif/.tiff/.jpg/.jpeg/.png, any case) in the parent folder
-# + manifest.js for the scorer. Photo names can be anything.
+# + manifest.js for the scorer, then measures egg colours. Photo names can be anything.
 # Re-run any time: skips previews that already exist and adds new / newly-synced files.
-import glob, os, json, sys, time
+import glob, os, json, subprocess, sys, time
 from multiprocessing import Pool
 from PIL import Image
 EXTS = (".tif", ".tiff", ".jpg", ".jpeg", ".png")
@@ -41,3 +41,5 @@ if __name__ == "__main__":
     with open(os.path.join(HERE, "manifest.js"), "w") as fh:
         fh.write("window.EGG_MANIFEST = " + json.dumps(man) + ";\n")
     k = sum(res.values()); print(f"{k} previews ready, {len(res)-k} missing")
+    # measure egg colours (for the reference eggs) in the same go
+    subprocess.run([sys.executable, os.path.join(HERE, "egg_colour_features.py")], check=True)
